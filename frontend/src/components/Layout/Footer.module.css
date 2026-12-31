@@ -1,0 +1,28 @@
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+
+.sep {
+  margin: 0 0.5rem;
+  opacity: 0.4;
+}
+
+.right a {
+  color: var(--text-muted);
+}
+.right a:hover {
+  color: var(--text-secondary);
+}

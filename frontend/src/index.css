@@ -1,0 +1,99 @@
+/* ─── Design Tokens ─────────────────────────────────────── */
+:root {
+  /* Background layers */
+  --bg-0: #0a0a0f;
+  --bg-1: #0f0f17;
+  --bg-2: #14141e;
+  --bg-3: #1a1a28;
+  --bg-4: #20202f;
+
+  /* Borders */
+  --border: #ffffff0f;
+  --border-hover: #ffffff1f;
+  --border-active: #6c63ff40;
+
+  /* Text */
+  --text-primary: #e8e8f0;
+  --text-secondary: #9090aa;
+  --text-muted: #55556a;
+  --text-code: #c0c0d8;
+
+  /* Accent — electric violet-indigo */
+  --accent: #6c63ff;
+  --accent-dim: #6c63ff22;
+  --accent-hover: #7d75ff;
+  --accent-glow: #6c63ff40;
+
+  /* Status */
+  --green: #39d98a;
+  --green-dim: #39d98a18;
+  --red: #ff4d6a;
+  --red-dim: #ff4d6a18;
+  --yellow: #ffc845;
+  --yellow-dim: #ffc84518;
+  --blue: #4db8ff;
+  --blue-dim: #4db8ff18;
+
+  /* Typography */
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
+
+  /* Spacing */
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+/* ─── Reset ─────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg-0);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Scrollbar ─────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-1); }
+::-webkit-scrollbar-thumb { background: var(--bg-4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ─── Selection ─────────────────────────────────────────── */
+::selection {
+  background: var(--accent-dim);
+  color: var(--text-primary);
+}
+
+/* ─── Links ─────────────────────────────────────────────── */
+a {
+  color: var(--accent);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+a:hover { color: var(--accent-hover); }
+
+/* ─── Code ──────────────────────────────────────────────── */
+code, pre {
+  font-family: var(--font-mono);
+}
+
+/* ─── Utility ───────────────────────────────────────────── */
+.mono { font-family: var(--font-mono); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); white-space: nowrap; border-width: 0;
+}
