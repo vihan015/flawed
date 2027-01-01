@@ -531,7 +531,7 @@ const subW = font.widthOfTextAtSize(sub, 14);
 page.drawText(sub, { x: (width - subW) / 2, y: height - 210, size: 14, font, color: rgb(0.4, 0.4, 0.4) });
 
 // Recipient name
-const name = "Vihan Sharma";
+const name = "John Doe";
 const nameW = fontBold.widthOfTextAtSize(name, 40);
 page.drawText(name, { x: (width - nameW) / 2, y: height - 265, size: 40, font: fontBold, color: navy });
 page.drawLine({ start: { x: width/2 - 160, y: height - 272 }, end: { x: width/2 + 160, y: height - 272 }, thickness: 1, color: gold });
@@ -541,7 +541,7 @@ const course = "has successfully completed";
 const courseW = font.widthOfTextAtSize(course, 14);
 page.drawText(course, { x: (width - courseW) / 2, y: height - 305, size: 14, font, color: rgb(0.4, 0.4, 0.4) });
 
-const courseName = "Advanced JavaScript & Document Engineering";
+const courseName = "XYZ";
 const courseNameW = fontBold.widthOfTextAtSize(courseName, 20);
 page.drawText(courseName, { x: (width - courseNameW) / 2, y: height - 335, size: 20, font: fontBold, color: darkGold });
 
