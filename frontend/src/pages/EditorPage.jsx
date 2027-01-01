@@ -1,15 +1,17 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import Editor from "@monaco-editor/react";
 import { Play, RotateCcw, FileText, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import Console from "../components/Editor/Console.jsx";
 import ValidationBanner from "../components/Editor/ValidationBanner.jsx";
 import { useGenerate } from "../hooks/useGenerate.js";
-import { validateCode } from "../lib/validator.js";
+import { validateCode, hasErrors } from "../lib/validator.js";
 import styles from "./EditorPage.module.css";
 
 const PLACEHOLDER = `// Welcome to Flaude
-// Paste or write your document generation script here.
+// Paste or write your document generation script here — including scripts
+// written by ChatGPT or Claude. You don't need require(), Packer or fs:
+// Flaude already has the libraries and delivers the file for you.
 //
 // Supported libraries:
 //   docx        → Word documents
@@ -32,26 +34,59 @@ const PLACEHOLDER = `// Welcome to Flaude
 // Hit Run ↑ to generate your file.
 `;
 
+const FORMAT_OPTIONS = ["auto", "docx", "pptx", "xlsx", "pdf"];
+const SEVERITY = { error: 8, warning: 4, info: 2 }; // monaco.MarkerSeverity values
+
 export default function EditorPage() {
   const [code, setCode] = useState(PLACEHOLDER);
   const [filename, setFilename] = useState("my-document");
-  const [validation, setValidation] = useState({ errors: [], warnings: [], detectedFormat: null });
+  const [formatChoice, setFormatChoice] = useState("auto");
+  const [analysis, setAnalysis] = useState({ ok: true, format: null, diagnostics: [] });
   const editorRef = useRef(null);
+  const monacoRef = useRef(null);
 
   const { generate, status, logs, error, reset } = useGenerate();
+  const format = formatChoice === "auto" ? undefined : formatChoice;
 
-  const handleEditorChange = useCallback((value) => {
-    const val = value || "";
-    setCode(val);
-    // Validate on change (debounced via React's batching)
-    const result = validateCode(val);
-    setValidation(result);
-  }, []);
+  // Live analysis (same rules as the server), debounced while typing.
+  useEffect(() => {
+    if (code === PLACEHOLDER) { setAnalysis({ ok: true, format: null, diagnostics: [] }); return; }
+    const t = setTimeout(() => setAnalysis(validateCode(code, { format })), 250);
+    return () => clearTimeout(t);
+  }, [code, format]);
+
+  // Errors found by the server at runtime (with a line number) are underlined too.
+  const runtimeDiag = useMemo(() => (error && error.line && error.category === "execution" ? [{ ...error, severity: "error" }] : []), [error]);
+
+  // Squiggles in the editor.
+  useEffect(() => {
+    const monaco = monacoRef.current, model = editorRef.current?.getModel();
+    if (!monaco || !model) return;
+    const markers = [...analysis.diagnostics, ...runtimeDiag]
+      .filter((d) => d.line && d.line <= model.getLineCount())
+      .map((d) => ({
+        severity: SEVERITY[d.severity] ?? 8,
+        message: d.suggestion ? `${d.message}\n→ ${d.suggestion}` : d.message,
+        startLineNumber: d.line,
+        startColumn: d.column ?? 1,
+        endLineNumber: d.endLine ?? d.line,
+        endColumn: d.endColumn && (d.endLine ?? d.line) === d.line && d.endColumn > (d.column ?? 1) ? d.endColumn : model.getLineMaxColumn(d.line),
+        source: "flaude",
+      }));
+    monaco.editor.setModelMarkers(model, "flaude", markers);
+  }, [analysis, runtimeDiag]);
+
+  const jumpTo = (d) => {
+    const ed = editorRef.current;
+    if (!ed || !d.line) return;
+    ed.revealLineInCenter(d.line);
+    ed.setPosition({ lineNumber: d.line, column: d.column ?? 1 });
+    ed.focus();
+  };
 
   const handleEditorMount = (editor, monaco) => {
     editorRef.current = editor;
-
-    // Dark theme matching flaude palette
+    monacoRef.current = monaco;
     monaco.editor.defineTheme("flaude-dark", {
       base: "vs-dark",
       inherit: true,
@@ -79,80 +114,65 @@ export default function EditorPage() {
       },
     });
     monaco.editor.setTheme("flaude-dark");
+    setAnalysis((a) => ({ ...a })); // apply markers once the model exists
   };
 
+  const handleChange = (value) => { setCode(value || ""); if (error) reset(); };
+
   const handleRun = async () => {
-    const result = validateCode(code);
-    if (!result.valid) {
-      setValidation(result);
-      return;
-    }
-    reset();
-    await generate(code, filename);
+    const result = validateCode(code, { format });
+    setAnalysis(result);
+    if (hasErrors(result.diagnostics)) return;
+    await generate(code, filename, { format });
   };
 
   const handleReset = () => {
     setCode(PLACEHOLDER);
-    setValidation({ errors: [], warnings: [], detectedFormat: null });
+    setFormatChoice("auto");
     reset();
   };
 
   const isRunning = status === "running";
-  const hasErrors = validation.errors.length > 0;
+  const blocked = hasErrors(analysis.diagnostics);
+  const ext = format || analysis.format || "…";
 
   return (
     <div className={styles.page}>
-      {/* Toolbar */}
       <div className={styles.toolbar}>
         <div className={styles.toolbarLeft}>
           <span className={styles.fileIcon}><FileText size={14} /></span>
-          <input
-            className={styles.filenameInput}
-            value={filename}
-            onChange={(e) => setFilename(e.target.value)}
-            placeholder="filename"
-            spellCheck={false}
-          />
-          <span className={styles.fileExt}>.{validation.detectedFormat || "…"}</span>
+          <input className={styles.filenameInput} value={filename} onChange={(e) => setFilename(e.target.value)} placeholder="filename" spellCheck={false} />
+          <span className={styles.fileExt}>.{ext}</span>
         </div>
         <div className={styles.toolbarRight}>
-          <Link to="/samples" className={styles.samplesLink}>
-            <BookOpen size={14} />
-            Samples
-          </Link>
-          <button className={styles.resetBtn} onClick={handleReset} title="Reset editor">
-            <RotateCcw size={14} />
-          </button>
+          <label className={styles.formatLabel} title="Output format. Leave on Auto unless Flaude asks you to choose.">
+            Format
+            <select className={styles.formatSelect} value={formatChoice} onChange={(e) => setFormatChoice(e.target.value)}>
+              {FORMAT_OPTIONS.map((f) => <option key={f} value={f}>{f === "auto" ? "Auto" : f.toUpperCase()}</option>)}
+            </select>
+          </label>
+          <Link to="/samples" className={styles.samplesLink}><BookOpen size={14} />Samples</Link>
+          <button className={styles.resetBtn} onClick={handleReset} title="Reset editor"><RotateCcw size={14} /></button>
           <button
-            className={`${styles.runBtn} ${isRunning ? styles.running : ""} ${hasErrors ? styles.disabled : ""}`}
+            className={`${styles.runBtn} ${isRunning ? styles.running : ""} ${blocked ? styles.disabled : ""}`}
             onClick={handleRun}
-            disabled={isRunning || hasErrors}
+            disabled={isRunning || blocked}
+            title={blocked ? "Fix the errors shown below first" : "Generate and download"}
           >
-            {isRunning ? (
-              <><span className={styles.spinner} /> Generating…</>
-            ) : (
-              <><Play size={14} /> Run</>
-            )}
+            {isRunning ? <><span className={styles.spinner} /> Generating…</> : <><Play size={14} /> Run</>}
           </button>
         </div>
       </div>
 
-      {/* Validation banner */}
-      <ValidationBanner
-        errors={validation.errors}
-        warnings={validation.warnings}
-        detectedFormat={validation.detectedFormat}
-      />
+      <ValidationBanner diagnostics={analysis.diagnostics} format={analysis.format} onJump={jumpTo} />
 
-      {/* Main layout */}
       <div className={styles.main}>
-        {/* Editor */}
         <div className={styles.editorPane}>
           <Editor
             height="100%"
             defaultLanguage="javascript"
             value={code}
-            onChange={handleEditorChange}
+            onChange={handleChange}
             onMount={handleEditorMount}
             options={{
               fontSize: 13,
@@ -173,14 +193,21 @@ export default function EditorPage() {
           />
         </div>
 
-        {/* Console */}
         <div className={styles.consolePane}>
           <Console logs={logs} status={status} />
           {error && (
             <div className={styles.errorCard}>
-              <div className={styles.errorTitle}>Generation failed</div>
-              <div className={styles.errorCode}>{error.code}</div>
-              {error.hint && <div className={styles.errorHint}>💡 {error.hint}</div>}
+              <div className={styles.errorTitle}>
+                {error.message}
+              </div>
+              <div className={styles.errorMeta}>
+                <span className={styles.errorTag}>{error.category}</span>
+                {error.line && (
+                  <button className={styles.errorLoc} onClick={() => jumpTo(error)}>line {error.line}{error.column ? `:${error.column}` : ""}</button>
+                )}
+                <span className={styles.errorCode}>{error.code}</span>
+              </div>
+              {error.suggestion && <div className={styles.errorHint}>💡 {error.suggestion}</div>}
             </div>
           )}
         </div>

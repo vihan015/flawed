@@ -93,10 +93,10 @@ function Formats() {
 
 // ── SECURITY ─────────────────────────────────────────────────────────────────
 const SECURITY_POINTS = [
-  { icon: Shield, title: "Static scan first", desc: "Forbidden tokens (require, eval, fetch, process) are rejected before the sandbox even starts." },
-  { icon: Lock, title: "vm2 sandbox", desc: "Your code runs in a locked Node.js VM with no filesystem, no network, and a 5-second timeout." },
+  { icon: Shield, title: "Parsed, not pattern-matched", desc: "Your script is parsed into a syntax tree and checked for real use of restricted APIs. Words inside your document text or comments never trigger a false alarm." },
+  { icon: Lock, title: "Isolated process", desc: "Each script runs in its own short-lived process: no file writes, no child processes, no secrets in its environment, strict memory and time limits. It is killed as soon as your file is ready." },
   { icon: Zap, title: "Ephemeral by design", desc: "Files are generated in memory and streamed back. Nothing ever touches a disk." },
-  { icon: Code2, title: "Payload limits", desc: "50KB max payload. 15 generations per hour per IP. Vercel functions are isolated per invocation." },
+  { icon: Code2, title: "Fair-use limits", desc: "100 KB scripts, a shared per-client rate limit, and a cap on concurrent jobs keep the service fast and abuse-resistant." },
 ];
 
 function Security() {

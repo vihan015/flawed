@@ -293,7 +293,7 @@ const s1 = pptx.addSlide();
 s1.background = { color: DARK };
 s1.addShape("rect", { x: 0, y: 0, w: 0.4, h: 5.63, fill: { color: ACCENT } });
 s1.addText("FLAUDE", { x: 0.7, y: 0.8, w: 9, h: 1, fontSize: 52, bold: true, color: WHITE, fontFace: "Arial" });
-s1.addText("Turn JavaScript into documents.\nInstantly. Securely. No setup.", {
+s1.addText("Turn JavaScript into documents.\\nInstantly. Securely. No setup.", {
   x: 0.7, y: 2.0, w: 8, h: 1.5, fontSize: 22, color: GRAY, fontFace: "Arial", breakLine: true
 });
 s1.addText("Q3 2024 Product Overview", { x: 0.7, y: 4.5, w: 6, h: 0.5, fontSize: 13, color: ACCENT, fontFace: "Arial" });

@@ -6,7 +6,7 @@ export default function Footer() {
       <span className={styles.left}>
         <span className={styles.mono}>⌬ flaude</span>
         <span className={styles.sep}>·</span>
-        Code runs in a sandboxed VM. Files are never stored.
+        Scripts run in an isolated, short-lived process. Files are never stored.
       </span>
       <span className={styles.right}>
         <a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a>

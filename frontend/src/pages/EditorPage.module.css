@@ -130,23 +130,23 @@
   font-family: var(--font-mono);
   font-size: 0.78rem;
 }
+.errorTitle { font-weight: 600; color: var(--red); margin-bottom: 0.45rem; line-height: 1.45; word-break: break-word; }
+.errorMeta { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; color: var(--text-muted); font-size: 0.7rem; }
+.errorTag { text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--border-hover); border-radius: 3px; padding: 0 0.35rem; color: var(--text-secondary); }
+.errorLoc { background: var(--bg-4); border: none; border-radius: 3px; color: var(--text-primary); font: inherit; padding: 0 0.4rem; cursor: pointer; }
+.errorLoc:hover { background: var(--accent-dim); }
+.errorCode { margin-left: auto; }
+.errorHint { color: var(--yellow); font-size: 0.76rem; margin-top: 0.55rem; line-height: 1.5; white-space: pre-wrap; }
 
-.errorTitle {
-  font-weight: 600;
-  color: var(--red);
-  margin-bottom: 0.25rem;
-}
-
-.errorCode {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  margin-bottom: 0.4rem;
-}
-
-.errorHint {
-  color: var(--yellow);
+.formatLabel { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--text-muted); }
+.formatSelect {
+  background: var(--bg-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.3rem 0.4rem;
+  font-family: var(--font-mono);
   font-size: 0.78rem;
-  margin-top: 0.4rem;
 }
 
 /* Spinner */

@@ -1,58 +1,29 @@
-const FORBIDDEN = [
-  { pattern: /\brequire\s*\(/, label: "require()" },
-  { pattern: /\bimport\s*\(/, label: "dynamic import()" },
-  { pattern: /\bprocess\b/, label: "process" },
-  { pattern: /\bglobal\b/, label: "global" },
-  { pattern: /\beval\s*\(/, label: "eval()" },
-  { pattern: /\bnew\s+Function\b/, label: "new Function()" },
-  { pattern: /\bfetch\s*\(/, label: "fetch()" },
-  { pattern: /\bfs\b/, label: "fs (filesystem)" },
-  { pattern: /__proto__/, label: "__proto__" },
-];
+// Instant, in-browser feedback. This is the SAME analyzer the server runs
+// (api/_parser/analyze.js) — so what the editor accepts is what the server
+// accepts. It is a convenience only: the server re-checks everything and is the
+// only authority.
 
-const FORMAT_HINTS = {
-  docx: ["new Document(", "new Paragraph(", "new TextRun("],
-  pptx: ["new PptxGenJS(", ".addSlide(", "pptxgen"],
-  xlsx: ["new ExcelJS.Workbook(", "new Workbook(", ".addWorksheet("],
-  pdf: ["PDFDocument.create(", "PDFDocument", "StandardFonts"],
-};
+import { analyzeCode } from "@parser/analyze.js";
 
-export function validateCode(code) {
-  const warnings = [];
-  const errors = [];
+export const MAX_CODE_BYTES = 100 * 1024;
 
-  if (!code || code.trim().length === 0) {
-    errors.push("Editor is empty. Paste your document script to get started.");
-    return { valid: false, errors, warnings };
+export function validateCode(code, { format } = {}) {
+  const size = new Blob([code || ""]).size;
+  if (size > MAX_CODE_BYTES) {
+    return {
+      ok: false, format: null, diagnostics: [{
+        severity: "error", category: "limit", code: "PAYLOAD_TOO_LARGE", line: null, column: null,
+        message: `Script is too large (${(size / 1024).toFixed(1)} KB). The limit is ${MAX_CODE_BYTES / 1024} KB.`,
+      }],
+    };
   }
-
-  // Security scan
-  for (const { pattern, label } of FORBIDDEN) {
-    if (pattern.test(code)) {
-      errors.push(`Forbidden pattern: \`${label}\` is not allowed in Flaude scripts.`);
-    }
+  const r = analyzeCode(code, { format });
+  const diagnostics = [...r.diagnostics];
+  if (size > MAX_CODE_BYTES * 0.6) {
+    diagnostics.push({ severity: "warning", category: "limit", code: "NEAR_LIMIT", line: null, column: null,
+      message: `Script is ${(size / 1024).toFixed(1)} KB — approaching the ${MAX_CODE_BYTES / 1024} KB limit.` });
   }
-
-  if (errors.length > 0) return { valid: false, errors, warnings };
-
-  // Format detection hint
-  const detected = Object.entries(FORMAT_HINTS).find(([, hints]) =>
-    hints.some((h) => code.includes(h))
-  );
-
-  if (!detected) {
-    warnings.push(
-      "No recognizable format detected. Flaude supports docx, pptxgenjs, exceljs, and pdf-lib."
-    );
-  }
-
-  // Size check
-  const kb = new Blob([code]).size / 1024;
-  if (kb > 50) {
-    errors.push(`Code is too large (${kb.toFixed(1)}KB). Maximum is 50KB.`);
-  } else if (kb > 30) {
-    warnings.push(`Code is ${kb.toFixed(1)}KB — approaching the 50KB limit.`);
-  }
-
-  return { valid: errors.length === 0, errors, warnings, detectedFormat: detected?.[0] };
+  return { ok: r.ok, format: r.format, diagnostics };
 }
+
+export const hasErrors = (diagnostics) => diagnostics.some((d) => d.severity === "error");

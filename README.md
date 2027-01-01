@@ -1,174 +1,149 @@
 # ⌬ Flaude
 
-**Turn JavaScript into documents. PDF · DOCX · PPTX · XLSX.**
+**Paste the JavaScript an AI wrote. Get the document.** PDF · DOCX · PPTX · XLSX.
 
-Paste a script using `docx`, `pptxgenjs`, `exceljs`, or `pdf-lib` — Flaude runs it in a sandboxed VM server-side and streams the file back. Nothing is ever stored.
+Flaude runs scripts built on `docx`, `pptxgenjs`, `exceljs` and `pdf-lib` in an isolated,
+short-lived process and streams the file back. Nothing is ever stored.
 
 ---
 
-## Quick Start (Local Dev)
+## Quick start
 
 ```bash
-# 1. Clone and install
-git clone https://github.com/your-username/flaude
-cd flaude
-npm run install:all
-
-# 2. Start both servers
-npm run dev
-# → API:      http://localhost:3001
-# → Frontend: http://localhost:5173
+npm run install:all     # root + frontend dependencies
+npm run dev             # API → :3001   frontend → :5173
+npm test                # 59 tests: analysis, isolation, HTTP layer
 ```
 
-That's it. Open `http://localhost:5173`, paste a script, hit Run.
+Requires **Node 22+** (the runner uses Node's permission model).
 
 ---
 
-## Project Structure
+## How a script is processed
 
 ```
-flaude/
-├── api/                        # Backend (Vercel serverless / local Express)
-│   ├── generate.js             # Main API endpoint  POST /api/generate
-│   ├── _generators/
-│   │   ├── docx.js             # docx library runner
-│   │   ├── pptx.js             # pptxgenjs runner
-│   │   ├── xlsx.js             # exceljs runner
-│   │   └── pdf.js              # pdf-lib runner
-│   ├── _parser/
-│   │   ├── sanitizer.js        # Static forbidden-token scan
-│   │   └── detector.js         # Auto-detects format from code
-│   └── _middleware/
-│       ├── rateLimit.js        # 15 req/hour per IP (in-memory)
-│       └── sizeGuard.js        # 50KB payload cap
-│
-├── frontend/                   # React + Vite
-│   └── src/
-│       ├── pages/
-│       │   ├── HomePage.jsx    # Landing (hero/how-it-works left for you)
-│       │   ├── EditorPage.jsx  # Monaco editor + live console
-│       │   └── SamplesPage.jsx # 6 runnable sample scripts
-│       ├── components/
-│       │   ├── Editor/         # Console, ValidationBanner
-│       │   ├── Samples/        # SampleCard, SampleLibrary, samples.js
-│       │   └── Layout/         # Navbar, Footer
-│       ├── hooks/
-│       │   └── useGenerate.js  # API call state machine
-│       └── lib/
-│           └── validator.js    # Client-side pre-flight check
-│
-├── local-server.js             # Express dev server (mirrors Vercel function)
-└── vercel.json                 # Vercel deployment config
+User submits JavaScript
+  │
+  ├─ 1. Parse ............ Acorn; syntax errors get line + column
+  ├─ 2. Compatibility .... understands AI-style code (require / import / Packer / fs)
+  ├─ 3. Security scan .... AST-based; scopes, aliases, destructuring, computed keys
+  ├─ 4. Format detection . from real constructor/API usage, never from text in strings
+  │        └─ ambiguous? → clear error; the user picks the format in the toolbar
+  ├─ 5. Isolated run ..... child process + permission model + limits  (api/_runtime)
+  ├─ 6. Automatic export . Flaude captures the document object and exports it
+  └─ 7. Delivery ......... binary response, Cache-Control: no-store
 ```
+
+Stages 1–4 live in `api/_parser/` and are **shared with the browser**: the editor imports the
+same `analyzeCode()` the server runs (via the `@parser` alias), so the two can never disagree.
+The frontend check is only for instant feedback — the server re-checks everything.
+
+### Scripts written for plain Node.js just work
+
+```js
+const { Document, Packer, Paragraph } = require("docx");   // ℹ not needed — already available
+const doc = new Document({ sections: [{ children: [new Paragraph("Hi")] }] });
+Packer.toBuffer(doc).then((b) => fs.writeFileSync("out.docx", b));   // ℹ ignored — Flaude exports
+```
+
+| Pattern | What Flaude does |
+|---|---|
+| `require("docx")` / `import … from "docx"` | Accepted. ES imports are rewritten using exact AST ranges (line numbers preserved). |
+| `Packer.toBuffer(doc)`, `workbook.xlsx.writeFile()`, `pptx.writeFile()` | Accepted and explained; the document is exported automatically. |
+| `fs.writeFileSync(…)` / `writeFile` / `mkdirSync` | Accepted and ignored (an inert shim). |
+| `fs.readFileSync(…)`, other fs reads | **Error** with a suggestion (embed data; images via `Buffer.from(b64, "base64")`). |
+| `require("axios")`, `child_process`, … | **Error** listing what is available. |
+| `process`, `eval`, `fetch`, `.constructor`, … | **Security error** with line/column. |
+
+Nothing is deleted with regular expressions — a removed line could contain logic the document needs.
+
+### Errors are structured
+
+```json
+{ "success": false,
+  "error": { "category": "security", "code": "RESTRICTED_GLOBAL",
+             "message": "Access to \"process\" is not allowed — Node.js internals are not available.",
+             "line": 2, "column": 1, "suggestion": "…" },
+  "diagnostics": [ … ] }
+```
+
+Categories: `syntax`, `security`, `compatibility`, `unsupported_api`, `format`, `execution`, `limit`, `internal`.
+Stack traces and server paths are never returned; details go to server logs only.
 
 ---
 
-## Deploy to Vercel (Free)
+## Security model — read this
+
+**Layers, strongest first:**
+
+1. **OS process boundary** (`api/_runtime/runner.js`). Every job runs in its own child process started with
+   Node's permission model: **no file writes, reads only inside the app folder, no child processes,
+   no worker threads, no native addons, no `process.binding`**. Its environment is empty (no secrets),
+   the heap is capped (`RUNNER_MEMORY_MB`), a wall-clock timer `SIGKILL`s it, output size is capped,
+   and concurrent jobs are limited. `--disallow-code-generation-from-strings` blocks `eval`/`Function`
+   even in the host realm.
+2. **JS context** (`api/_runtime/sandbox.js`). The script runs in a fresh V8 context containing only ES built-ins,
+   the library for its format and inert shims — no `process`, timers, `fetch` or module loader.
+3. **AST scanner** (`api/_parser/securityScanner.js`). Fast feedback and a first filter. *Not a sandbox.*
+
+`vm2` was removed: it is discontinued and has known sandbox escapes. A same-process JS sandbox is
+never treated as the boundary.
+
+**Known limits (be honest with yourself about these):**
+
+- **Network.** Node's permission model has no network switch yet. The runner patches `net`/`http`/`dns`/`fetch`
+  in the child as a speed bump, but that only matters after a hypothetical JS-sandbox escape. For a hard
+  guarantee, run the worker where egress is blocked (e.g. a container started with `--network none`).
+- **Not a container.** The child shares the host kernel. For high-risk/public production, replace
+  `runInSandbox()` in `runner.js` with a call to a containerised worker (non-root, read-only FS,
+  CPU/memory limits, no network). Nothing else in the app needs to change — that function is the seam.
+- Fail-closed: if the platform cannot provide the permission model, the API returns `503 SANDBOX_UNAVAILABLE`
+  rather than running code unsandboxed.
+
+---
+
+## Deploy to Vercel (free)
 
 ```bash
 npm i -g vercel
-vercel login
 vercel --prod
 ```
 
-Vercel auto-detects the config. Your API functions go live at `/api/generate`.  
-No environment variables needed — it works out of the box.
+Set in **Project → Settings → Environment Variables** (see `.env.example`):
 
----
+| Variable | Why |
+|---|---|
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared rate limiting (free Upstash tier). Without them limits are per-instance and unreliable on serverless. |
+| `RATE_LIMIT_SALT` | Any random string; IPs are hashed with it before use. |
+| `ALLOWED_ORIGINS` | Only if another site must call the API. Same-origin (the default) needs nothing. `*` is ignored in production. |
 
-## Supported Libraries
+**After the first deploy, run a sample from the Samples page.** The runner depends on the platform's
+Node build supporting `--permission`; if it doesn't you will see `SANDBOX_UNAVAILABLE` (safe failure).
 
-| Format | Library | Docs |
-|--------|---------|------|
-| `.pdf`  | [pdf-lib](https://pdf-lib.js.org) | pixel-perfect layout |
-| `.docx` | [docx](https://docx.js.org) | Word-compatible |
-| `.pptx` | [pptxgenjs](https://gitbrent.github.io/PptxGenJS/) | PowerPoint |
-| `.xlsx` | [exceljs](https://github.com/exceljs/exceljs) | Excel |
-
----
-
-## Security Architecture
+## Project structure
 
 ```
-User code (string)
-       │
-       ▼
-① Static scan  ──────────────────────────────────── sanitizer.js
-   Blocks: require, eval, fetch, process, fs,
-           __proto__, new Function, setTimeout, etc.
-       │
-       ▼
-② Format detection  ─────────────────────────────── detector.js
-   Identifies which library the code targets.
-       │
-       ▼
-③ Sandboxed execution  ──────────────────────────── _generators/
-   DOCX/PPTX/XLSX: run inside vm2 (locked Node VM)
-     - No require, no global, no process
-     - 5 second hard timeout
-   PDF: pdf-lib has zero I/O capability by design
-     - Runs in a scoped async function
-     - Only pdf-lib globals are injected
-       │
-       ▼
-④ Stream response  ──────────────────────────────── generate.js
-   Buffer → HTTP response → browser download
-   Nothing written to disk. No storage. Ever.
+api/
+  generate.js              HTTP handler (Vercel function; also used by local-server.js)
+  _parser/                 ← shared with the browser
+    analyze.js               entry point: analyzeCode()
+    ast.js  rules.js         Acorn parsing, scopes, walk · all rule data
+    compatibility.js         AI-style patterns, ESM → script
+    securityScanner.js       AST security scan
+    formatDetector.js        DOCX/PPTX/XLSX/PDF from real usage
+    bindings.js  diagnostics.js
+  _runtime/                ← isolation
+    runner.js                spawns the locked-down child, limits, kill timer
+    worker.js  sandbox.js  lockdown.js
+  _middleware/             cors.js · rateLimit.js (Upstash + in-memory fallback)
+  _lib/                    config.js · pipeline.js
+frontend/                  React + Vite (imports api/_parser via "@parser")
+tests/                     node --test
 ```
 
-**Additional protections:**
-- 50KB max payload (sizeGuard)
-- 15 generations per hour per IP (rateLimit)
-- Vercel function containers are ephemeral and isolated per invocation
-- `Cache-Control: no-store` on all responses
+## Filling in the landing page
 
----
+`frontend/src/pages/HomePage.jsx` has three placeholder sections (hero, how it works, use cases),
+marked with `// ↓ Fill in … ↓` comments.
 
-## Writing Scripts for Flaude
-
-Flaude auto-detects your format and captures the output object. A few rules:
-
-**Don't call `.save()` / `.download()` / `.write()`** — Flaude handles the export.
-
-```js
-// ✅ Correct — Flaude captures `new Document()`
-const doc = new Document({ sections: [...] });
-
-// ✅ Correct — Flaude captures `PDFDocument.create()`
-const pdfDoc = await PDFDocument.create();
-
-// ❌ Wrong — don't try to save yourself
-const doc = new Document({ ... });
-const buffer = await Packer.toBuffer(doc); // ← remove this
-```
-
-**Globals available per format:**
-
-| Format | Available globals |
-|--------|-------------------|
-| DOCX   | Everything from `docx` (Document, Paragraph, TextRun, Table, …) |
-| PPTX   | `PptxGenJS` |
-| XLSX   | `ExcelJS`, `Workbook` |
-| PDF    | `PDFDocument`, `rgb`, `StandardFonts`, `PageSizes` |
-
-All formats have: `Math`, `JSON`, `Array`, `Object`, `String`, `Number`, `Boolean`, `Date`, `parseInt`, `parseFloat`.
-
----
-
-## Filling in the Landing Page
-
-`frontend/src/pages/HomePage.jsx` has three placeholder sections marked with comments:
-
-```jsx
-// ↓ Fill in your hero content here ↓
-// ↓ Fill in how it works content here ↓  
-// ↓ Fill in use cases content here ↓
-```
-
-The security section, formats grid, and CTA strip are already built.
-
----
-
-## License
-
-MIT
+MIT License

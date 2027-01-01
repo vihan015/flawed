@@ -1,4 +1,4 @@
-const MAX_CODE_BYTES = 100 * 1024; // 50KB
+const MAX_CODE_BYTES = 100 * 1024; // 100KB
 
 export function sizeGuard(req, res) {
   const code = req.body?.code || "";
@@ -6,10 +6,10 @@ export function sizeGuard(req, res) {
 
   if (bytes > MAX_CODE_BYTES) {
     res.status(413).json({
-      error: `Code payload too large (${(bytes / 1024).toFixed(1)}KB). Maximum is 50KB.`,
+      error: `Code payload too large (${(bytes / 1024).toFixed(1)}KB). Maximum is 100KB.`,
       code: "PAYLOAD_TOO_LARGE",
     });
-    return true; // blocked
+    return true;
   }
 
   return false;
