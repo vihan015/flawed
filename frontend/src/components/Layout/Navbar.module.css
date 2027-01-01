@@ -1,90 +1,28 @@
 .nav {
+  height: var(--nav-h);
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding: 0 2rem;
-  height: 60px;
+  justify-content: space-between;
+  padding: 0 1.5rem;
   background: var(--bg-0);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 100;
-  backdrop-filter: blur(12px);
 }
 
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  text-decoration: none;
-  margin-right: auto;
-}
+.logo { display: flex; align-items: baseline; gap: 0.5rem; color: var(--text-primary); }
+.logo:hover { color: var(--text-primary); }
+.prompt { color: var(--accent); font-weight: 600; }
+.name { font-weight: 500; letter-spacing: 0.02em; }
+.cursor { color: var(--accent); margin-left: -0.35rem; animation: blink 1.1s steps(1) infinite; }
 
-.logoIcon {
-  font-size: 1.3rem;
-  color: var(--accent);
-  line-height: 1;
-}
+.links { display: flex; align-items: center; gap: 1.5rem; }
+.link { color: var(--text-muted); font-size: 0.85rem; }
+.link:hover { color: var(--text-primary); }
+.link.active { color: var(--accent); }
+.link.active::before { content: "> "; }
 
-.logoText {
-  font-family: var(--font-mono);
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
+@keyframes blink { 50% { opacity: 0; } }
 
-.links {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.link {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: var(--radius);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: color 0.15s, background 0.15s;
-}
-
-.link:hover {
-  color: var(--text-primary);
-  background: var(--bg-3);
-}
-
-.link.active {
-  color: var(--accent);
-  background: var(--accent-dim);
-}
-
-.cta {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 1rem;
-  background: var(--accent);
-  color: #fff;
-  border-radius: var(--radius);
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s, transform 0.1s;
-  white-space: nowrap;
-}
-
-.cta:hover {
-  background: var(--accent-hover);
-  color: #fff;
-  transform: translateY(-1px);
-}
-
-@media (max-width: 600px) {
-  .links { display: none; }
-  .nav { padding: 0 1rem; }
-}
+@media (max-width: 480px) { .nav { padding: 0 1rem; } .links { gap: 1rem; } }

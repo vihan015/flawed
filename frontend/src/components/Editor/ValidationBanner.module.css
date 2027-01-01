@@ -1,33 +1,31 @@
+/* Capped so a long list of notes can never push the toolbar or editor around. */
 .wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.5rem 0.75rem;
+  flex-shrink: 0;
+  max-height: 6.5rem;
+  overflow-y: auto;
+  padding: 0.45rem 0.9rem;
   background: var(--bg-2);
   border-bottom: 1px solid var(--border);
-  font-family: var(--font-mono);
   font-size: 0.76rem;
-  max-height: 150px;
-  overflow-y: auto;
-  flex-shrink: 0;
 }
-.item { display: flex; align-items: flex-start; gap: 0.5rem; line-height: 1.45; }
-.icon { flex-shrink: 0; margin-top: 3px; }
-.body { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-.hint { color: var(--text-muted); white-space: pre-wrap; }
+.item { display: flex; gap: 0.6rem; line-height: 1.5; padding: 0.05rem 0; }
+.glyph { flex-shrink: 0; width: 1ch; font-weight: 600; }
+.body { display: flex; flex-direction: column; min-width: 0; }
+.msg { word-break: break-word; }
+.hint { color: var(--text-muted); word-break: break-word; }
+
 .loc {
   background: var(--bg-4);
   border: none;
-  border-radius: 3px;
   color: inherit;
   font: inherit;
-  padding: 0 0.35rem;
-  margin-right: 0.5rem;
-  cursor: pointer;
+  padding: 0 0.4rem;
+  margin-right: 0.55rem;
 }
-.loc:hover { background: var(--accent-dim); }
+.loc:hover { color: var(--accent); }
+
 .error { color: var(--red); }
 .warning { color: var(--yellow); }
 .info { color: var(--blue); }
-.ok { color: var(--green); align-items: center; }
-.ok strong { color: var(--green); }
+.ok { color: var(--green); }
+.ok strong { font-weight: 600; }

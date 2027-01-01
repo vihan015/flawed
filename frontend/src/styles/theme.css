@@ -1,0 +1,52 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   THEME — the ONLY file you need to edit to recolour Flaude.
+
+   • Use 6-digit hex (#rrggbb) for every colour below: the code editor reads
+     these values at runtime to build its own theme.
+   • The palette is a PLACEHOLDER (orange + salmon from the reference
+     screenshot). Swap any value and the whole site, including the editor, follows.
+   ════════════════════════════════════════════════════════════════════════════ */
+:root {
+  /* surfaces, darkest → lightest */
+  --bg-0: #0c0d0d;   /* page */
+  --bg-1: #101111;   /* panels / windows */
+  --bg-2: #151616;   /* raised: headers, code blocks */
+  --bg-3: #1c1d1d;   /* hover */
+  --bg-4: #262827;   /* pressed, chips */
+
+  /* lines */
+  --border: #262827;
+  --border-hover: #3b3e3c;
+
+  /* text */
+  --text-primary: #e8e8e3;
+  --text-secondary: #a3a5a0;
+  --text-muted: #6d706c;
+  --text-code: #cfd0ca;
+
+  /* brand accent (the prompt, links, active state) */
+  --accent: #ff9f1c;
+  --accent-hover: #ffb347;
+
+  /* status */
+  --green: #8ec07c;
+  --red: #ff6f5e;
+  --yellow: #e6b450;
+  --blue: #7fb0d0;
+
+  /* ── derived (no need to touch) ─────────────────────────────────────── */
+  --accent-dim: color-mix(in srgb, var(--accent) 14%, transparent);
+  --green-dim: color-mix(in srgb, var(--green) 12%, transparent);
+  --red-dim: color-mix(in srgb, var(--red) 12%, transparent);
+  --yellow-dim: color-mix(in srgb, var(--yellow) 12%, transparent);
+  --blue-dim: color-mix(in srgb, var(--blue) 12%, transparent);
+  --border-active: color-mix(in srgb, var(--accent) 45%, transparent);
+
+  /* ── shape & type ───────────────────────────────────────────────────── */
+  --radius: 0px;          /* retro = square corners. Try 2px for a softer look */
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-sans: var(--font-mono);   /* the whole site is monospace on purpose */
+  --nav-h: 48px;
+}

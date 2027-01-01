@@ -1,46 +1,28 @@
 import { Link, useLocation } from "react-router-dom";
-import { Code2, BookOpen, Zap } from "lucide-react";
 import styles from "./Navbar.module.css";
+
+const LINKS = [
+  { to: "/editor", label: "editor" },
+  { to: "/samples", label: "samples" },
+];
 
 export default function Navbar() {
   const { pathname } = useLocation();
-
   return (
     <nav className={styles.nav}>
-      <Link to="/" className={styles.logo}>
-        <span className={styles.logoIcon}>⌬</span>
-        <span className={styles.logoText}>flaude</span>
+      <Link to="/" className={styles.logo} aria-label="Flaude home">
+        <span className={styles.prompt}>$</span>
+        <span className={styles.name}>flaude</span>
+        <span className={styles.cursor} aria-hidden="true">_</span>
       </Link>
-
       <div className={styles.links}>
-        <Link
-          to="/editor"
-          className={`${styles.link} ${pathname === "/editor" ? styles.active : ""}`}
-        >
-          <Code2 size={15} />
-          Editor
-        </Link>
-        <Link
-          to="/samples"
-          className={`${styles.link} ${pathname === "/samples" ? styles.active : ""}`}
-        >
-          <BookOpen size={15} />
-          Samples
-        </Link>
-        <a
-          href="https://github.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={styles.link}
-        >
-          GitHub
-        </a>
+        {LINKS.map((l) => (
+          <Link key={l.to} to={l.to} className={`${styles.link} ${pathname === l.to ? styles.active : ""}`}>
+            {l.label}
+          </Link>
+        ))}
+        <a href="https://github.com/vihan015/flawed" target="_blank" rel="noopener noreferrer" className={styles.link}>github</a>
       </div>
-
-      <Link to="/editor" className={styles.cta}>
-        <Zap size={14} />
-        Try now
-      </Link>
     </nav>
   );
 }
