@@ -21,7 +21,6 @@ export default function Navbar() {
             {l.label}
           </Link>
         ))}
-        <a href="https://github.com/vihan015/flawed" target="_blank" rel="noopener noreferrer" className={styles.link}>github</a>
       </div>
     </nav>
   );

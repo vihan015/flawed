@@ -105,7 +105,7 @@
 .errorCode { margin-left: auto; }
 .errorMsg { color: var(--red); word-break: break-word; }
 .errorHint { color: var(--text-secondary); margin-top: 0.3rem; word-break: break-word; white-space: pre-wrap; }
-.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .more { background: none; border: none; color: var(--accent); font: inherit; font-size: 0.72rem; padding: 0; margin-top: 0.3rem; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── status bar ── */

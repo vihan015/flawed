@@ -120,30 +120,4 @@ Set in **Project → Settings → Environment Variables** (see `.env.example`):
 **After the first deploy, run a sample from the Samples page.** The runner depends on the platform's
 Node build supporting `--permission`; if it doesn't you will see `SANDBOX_UNAVAILABLE` (safe failure).
 
-## Project structure
-
-```
-api/
-  generate.js              HTTP handler (Vercel function; also used by local-server.js)
-  _parser/                 ← shared with the browser
-    analyze.js               entry point: analyzeCode()
-    ast.js  rules.js         Acorn parsing, scopes, walk · all rule data
-    compatibility.js         AI-style patterns, ESM → script
-    securityScanner.js       AST security scan
-    formatDetector.js        DOCX/PPTX/XLSX/PDF from real usage
-    bindings.js  diagnostics.js
-  _runtime/                ← isolation
-    runner.js                spawns the locked-down child, limits, kill timer
-    worker.js  sandbox.js  lockdown.js
-  _middleware/             cors.js · rateLimit.js (Upstash + in-memory fallback)
-  _lib/                    config.js · pipeline.js
-frontend/                  React + Vite (imports api/_parser via "@parser")
-tests/                     node --test
-```
-
-## Filling in the landing page
-
-`frontend/src/pages/HomePage.jsx` has three placeholder sections (hero, how it works, use cases),
-marked with `// ↓ Fill in … ↓` comments.
-
 MIT License
